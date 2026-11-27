@@ -1,0 +1,6 @@
+.env
+*.local.properties
+application-local.properties
+target/
+.idea/
+*.iml
