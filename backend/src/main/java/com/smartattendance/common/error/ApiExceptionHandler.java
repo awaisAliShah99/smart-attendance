@@ -3,6 +3,7 @@ package com.smartattendance.common.error;
 import com.smartattendance.auth.service.EmailAlreadyRegisteredException;
 import com.smartattendance.common.error.ResourceNotFoundException;
 import com.smartattendance.enrollment.service.DuplicateEnrollmentException;
+import com.smartattendance.user.service.UserAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -23,6 +24,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(EmailAlreadyRegisteredException.class)
     public ResponseEntity<Map<String, String>> handleDuplicateEmail(EmailAlreadyRegisteredException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleExistingUser(UserAlreadyExistsException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", exception.getMessage()));
     }
 

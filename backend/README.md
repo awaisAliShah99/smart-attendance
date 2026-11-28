@@ -12,14 +12,17 @@ Set these environment variables before starting the application or running tests
 - `DB_PASSWORD`
 - `DB_PORT` (optional; defaults to `5432`)
 - `JWT_SECRET` (at least 32 UTF-8 bytes)
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` only when `app.bootstrap.admin.enabled=true`; the bootstrap password must be at least 12 characters
 
 No secrets are stored in this project. Hibernate schema management is set to `validate`; Flyway applies migrations from `src/main/resources/db/migration`.
+Admin bootstrap is disabled by default. When enabled, startup creates an admin only if none exists; it fails rather than modifying an existing non-admin account at `ADMIN_EMAIL`.
 
 ## Endpoints
 
 - `GET /api/health` — public health status
 - `POST /api/auth/register` — create a student account and return a bearer token
 - `POST /api/auth/login` — authenticate and return a bearer token
+- `POST /api/admin/users` — admin creates a teacher or admin account
 - `POST /api/courses` — teacher creates a course
 - `GET /api/courses` — teacher lists owned courses; student lists enrolled courses
 - `POST /api/courses/{courseId}/sessions` — owning teacher creates a class session
