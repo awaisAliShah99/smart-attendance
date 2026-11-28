@@ -1,19 +1,23 @@
 package com.smartattendance.report.service;
 
-import com.smartattendance.attendance.domain.Attendance;
-import com.smartattendance.attendance.repository.AttendanceRepository;
 import com.smartattendance.course.domain.Course;
 import com.smartattendance.course.service.CourseService;
-import com.smartattendance.enrollment.domain.Enrollment;
-import com.smartattendance.enrollment.repository.EnrollmentRepository;
-import com.smartattendance.session.domain.ClassSession;
-import com.smartattendance.session.repository.ClassSessionRepository;
-import com.smartattendance.user.domain.User;
+import com.smartattendance.common.error.ResourceNotFoundException;
+import com.smartattendance.report.dto.CourseStudentReport;
+import com.smartattendance.report.dto.StudentAttendanceReport;
+import com.smartattendance.report.repository.ReportRepository;
+import com.smartattendance.report.repository.ReportRepository.CourseStudentAttendanceRow;
+import com.smartattendance.report.repository.ReportRepository.StudentCourseAttendanceRow;
+import com.smartattendance.report.repository.ReportRepository.StudentMarkedSessionRow;
+import com.smartattendance.user.domain.UserRole;
+import com.smartattendance.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
+import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,43 +30,74 @@ public class CourseReportService {
             "\"Student Name\",\"Email\",\"Sessions Attended\",\"Total Sessions\",\"Attendance Percentage\"\r\n";
 
     private final CourseService courseService;
-    private final EnrollmentRepository enrollmentRepository;
-    private final ClassSessionRepository classSessionRepository;
-    private final AttendanceRepository attendanceRepository;
+    private final UserRepository userRepository;
+    private final ReportRepository reportRepository;
+    private final Clock clock;
 
-    public CourseReportService(CourseService courseService, EnrollmentRepository enrollmentRepository,
-                               ClassSessionRepository classSessionRepository,
-                               AttendanceRepository attendanceRepository) {
+    public CourseReportService(CourseService courseService, UserRepository userRepository,
+                               ReportRepository reportRepository, Clock clock) {
         this.courseService = courseService;
-        this.enrollmentRepository = enrollmentRepository;
-        this.classSessionRepository = classSessionRepository;
-        this.attendanceRepository = attendanceRepository;
+        this.userRepository = userRepository;
+        this.reportRepository = reportRepository;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public String createReport(UUID courseId, String teacherEmail) {
         Course course = courseService.requireOwnedCourse(courseId, teacherEmail);
-        List<Enrollment> enrollments = enrollmentRepository.findAllByCourse_IdOrderByStudent_NameAsc(course.getId());
-        List<UUID> sessionIds = classSessionRepository.findAllByCourse_IdOrderByStartsAtAsc(course.getId())
-                .stream().map(ClassSession::getId).toList();
-        Map<UUID, Integer> attendanceCounts = new HashMap<>();
-        if (!sessionIds.isEmpty()) {
-            for (Attendance attendance : attendanceRepository.findAllBySession_IdIn(sessionIds)) {
-                attendanceCounts.merge(attendance.getStudent().getId(), 1, Integer::sum);
-            }
-        }
-
+        List<CourseStudentReport> rows = courseRows(course.getId());
         StringBuilder csv = new StringBuilder(CSV_HEADER);
-        int totalSessions = sessionIds.size();
-        for (Enrollment enrollment : enrollments) {
-            User student = enrollment.getStudent();
-            int attended = Math.min(attendanceCounts.getOrDefault(student.getId(), 0), totalSessions);
-            double percentage = totalSessions == 0 ? 0.0
-                    : Math.round(attended * 1000.0 / totalSessions) / 10.0;
-            csv.append(csvRow(student.getName(), student.getEmail(), Integer.toString(attended),
-                    Integer.toString(totalSessions), String.format(Locale.ROOT, "%.1f", percentage)));
+        for (CourseStudentReport row : rows) {
+            csv.append(csvRow(row.studentName(), row.studentEmail(), Long.toString(row.attended()),
+                    Long.toString(row.totalEndedSessions()),
+                    String.format(Locale.ROOT, "%.1f", row.percentage())));
         }
         return csv.toString();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CourseStudentReport> createJsonReport(UUID courseId, String teacherEmail) {
+        Course course = courseService.requireOwnedCourse(courseId, teacherEmail);
+        return courseRows(course.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public StudentAttendanceReport createStudentReport(String studentEmail) {
+        var student = userRepository.findByEmailAndRole(studentEmail, UserRole.STUDENT)
+                .orElseThrow(ResourceNotFoundException::new);
+        List<StudentCourseAttendanceRow> courseRows =
+                reportRepository.findStudentCourseAttendance(student.getId(), clock.instant());
+        Map<UUID, List<StudentAttendanceReport.MarkedSession>> markedSessions = new HashMap<>();
+        for (StudentMarkedSessionRow row : reportRepository.findStudentMarkedSessions(student.getId())) {
+            markedSessions.computeIfAbsent(row.getCourseId(), ignored -> new ArrayList<>())
+                    .add(new StudentAttendanceReport.MarkedSession(
+                            row.getSessionId(), row.getTitle(), row.getMarkedAt()));
+        }
+
+        List<StudentAttendanceReport.CourseAttendance> courses = courseRows.stream()
+                .map(row -> new StudentAttendanceReport.CourseAttendance(
+                        row.getCourseId(), row.getCourseCode(), row.getCourseName(),
+                        row.getAttended(), row.getTotalEndedSessions(),
+                        percentage(row.getAttended(), row.getTotalEndedSessions()),
+                        markedSessions.getOrDefault(row.getCourseId(), List.of())))
+                .toList();
+        return new StudentAttendanceReport(courses);
+    }
+
+    private List<CourseStudentReport> courseRows(UUID courseId) {
+        return reportRepository.findCourseStudentAttendance(courseId, clock.instant()).stream()
+                .map(row -> new CourseStudentReport(row.getStudentId(), row.getStudentName(),
+                        row.getStudentEmail(), row.getAttended(), row.getTotalEndedSessions(),
+                        percentage(row.getAttended(), row.getTotalEndedSessions())))
+                .toList();
+    }
+
+    private double percentage(long attended, long totalEndedSessions) {
+        if (totalEndedSessions == 0) {
+            return 0.0;
+        }
+        return Math.min(100.0, Math.round(Math.min(attended, totalEndedSessions) * 1000.0
+                / totalEndedSessions) / 10.0);
     }
 
     private String csvRow(String... cells) {
