@@ -2,6 +2,7 @@ package com.smartattendance.session;
 
 import com.smartattendance.course.domain.Course;
 import com.smartattendance.course.repository.CourseRepository;
+import com.smartattendance.attendance.repository.AttendanceRepository;
 import com.smartattendance.session.domain.ClassSession;
 import com.smartattendance.session.repository.ClassSessionRepository;
 import com.smartattendance.user.domain.User;
@@ -54,6 +55,9 @@ class ClassSessionAccessIntegrationTest {
     private ClassSessionRepository classSessionRepository;
 
     @Autowired
+    private AttendanceRepository attendanceRepository;
+
+    @Autowired
     private EnrollmentRepository enrollmentRepository;
 
     @Autowired
@@ -63,6 +67,7 @@ class ClassSessionAccessIntegrationTest {
 
     @BeforeEach
     void clearData() {
+        attendanceRepository.deleteAll();
         classSessionRepository.deleteAll();
         enrollmentRepository.deleteAll();
         courseRepository.deleteAll();

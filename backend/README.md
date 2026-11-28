@@ -12,6 +12,7 @@ Set these environment variables before starting the application or running tests
 - `DB_PASSWORD`
 - `DB_PORT` (optional; defaults to `5432`)
 - `JWT_SECRET` (at least 32 UTF-8 bytes)
+- `QR_SECRET` (at least 32 UTF-8 bytes and different from `JWT_SECRET`)
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD` only when `app.bootstrap.admin.enabled=true`; the bootstrap password must be at least 12 characters
 
 No secrets are stored in this project. Hibernate schema management is set to `validate`; Flyway applies migrations from `src/main/resources/db/migration`.
@@ -27,6 +28,8 @@ Admin bootstrap is disabled by default. When enabled, startup creates an admin o
 - `GET /api/courses` — teacher lists owned courses; student lists enrolled courses
 - `POST /api/courses/{courseId}/sessions` — owning teacher creates a class session
 - `GET /api/courses/{courseId}/sessions` — owning teacher or enrolled student lists sessions
+- `GET /api/sessions/{sessionId}/qr` — owning teacher gets a session-bound QR token valid for 30 seconds while the session is active
+- `POST /api/sessions/{sessionId}/attendance` — enrolled student submits the QR token and current coordinates
 - `POST /api/courses/{courseId}/enrollments` — student enrolls; duplicate enrollment returns `409`
 - `GET /api/courses/{courseId}/students` — owning teacher lists enrolled students
 
