@@ -20,6 +20,12 @@ No secrets are stored in this project. Hibernate schema management is set to `va
 - `GET /api/health` — public health status
 - `POST /api/auth/register` — create a student account and return a bearer token
 - `POST /api/auth/login` — authenticate and return a bearer token
+- `POST /api/courses` — teacher creates a course
+- `GET /api/courses` — teacher lists owned courses; student lists enrolled courses
+- `POST /api/courses/{courseId}/sessions` — owning teacher creates a class session
+- `GET /api/courses/{courseId}/sessions` — owning teacher or enrolled student lists sessions
+- `POST /api/courses/{courseId}/enrollments` — student enrolls; duplicate enrollment returns `409`
+- `GET /api/courses/{courseId}/students` — owning teacher lists enrolled students
 
 Login failures use the same `401` response for an unknown email and an incorrect password.
 

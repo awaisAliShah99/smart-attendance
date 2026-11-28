@@ -2,6 +2,9 @@ package com.smartattendance.auth;
 
 import com.smartattendance.auth.dto.LoginRequest;
 import com.smartattendance.auth.dto.RegisterRequest;
+import com.smartattendance.course.repository.CourseRepository;
+import com.smartattendance.enrollment.repository.EnrollmentRepository;
+import com.smartattendance.session.repository.ClassSessionRepository;
 import com.smartattendance.user.repository.UserRepository;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,10 +38,22 @@ class AuthIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private ClassSessionRepository classSessionRepository;
+
+    @Autowired
+    private EnrollmentRepository enrollmentRepository;
+
+    @Autowired
+    private CourseRepository courseRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void clearUsers() {
+        classSessionRepository.deleteAll();
+        enrollmentRepository.deleteAll();
+        courseRepository.deleteAll();
         userRepository.deleteAll();
     }
 
