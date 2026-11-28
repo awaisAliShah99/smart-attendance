@@ -29,3 +29,12 @@
 - One task at a time, change only the files needed
 - Do not add dependencies without asking
 - Do not change the DB schema without showing the migration first
+
+## Mobile (mobile/)
+- Flutter, provider for state, http for API calls, flutter_secure_storage for the JWT, mobile_scanner (scan QR), qr_flutter (show QR), geolocator (GPS)
+- Folders: lib/models, lib/api (all HTTP calls in one place), lib/providers, lib/screens, lib/widgets
+- Screens never call the API directly, only through providers
+- API base URL in one config file, never hardcoded in screens
+- The app never decides attendance; the server does all checks. Show server errors as simple messages.
+- Never store the JWT in shared_preferences, never log tokens or coordinates
+- Ask before adding any package
