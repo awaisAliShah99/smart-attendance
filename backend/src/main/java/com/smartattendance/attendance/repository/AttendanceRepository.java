@@ -7,10 +7,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
     boolean existsBySession_IdAndStudent_Id(UUID sessionId, UUID studentId);
+
+    List<Attendance> findAllBySession_IdOrderByMarkedAtAsc(UUID sessionId);
+
+    List<Attendance> findAllBySession_IdIn(Collection<UUID> sessionIds);
 
     @Modifying
     @Query(value = """

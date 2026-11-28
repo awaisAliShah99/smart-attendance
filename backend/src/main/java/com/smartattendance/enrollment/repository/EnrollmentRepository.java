@@ -11,5 +11,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
 
     List<Enrollment> findAllByCourse_Id(UUID courseId);
 
+    List<Enrollment> findAllByCourse_IdOrderByStudent_NameAsc(UUID courseId);
+
     List<Enrollment> findAllByStudent_Id(UUID studentId);
 }

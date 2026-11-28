@@ -3,6 +3,7 @@ package com.smartattendance.attendance.service;
 import com.smartattendance.attendance.dto.AttendanceResponse;
 import com.smartattendance.attendance.dto.MarkAttendanceRequest;
 import com.smartattendance.attendance.dto.QrTokenResponse;
+import com.smartattendance.attendance.dto.SessionAttendanceResponse;
 import com.smartattendance.attendance.repository.AttendanceRepository;
 import com.smartattendance.common.error.ResourceNotFoundException;
 import com.smartattendance.enrollment.repository.EnrollmentRepository;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -55,6 +57,17 @@ public class AttendanceService {
             throw new SessionNotActiveException();
         }
         return qrTokenService.issue(sessionId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SessionAttendanceResponse> listAttendance(UUID sessionId, String teacherEmail) {
+        ClassSession session = classSessionRepository.findById(sessionId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (!session.getCourse().getTeacher().getEmail().equals(teacherEmail)) {
+            throw new ResourceNotFoundException();
+        }
+        return attendanceRepository.findAllBySession_IdOrderByMarkedAtAsc(sessionId)
+                .stream().map(SessionAttendanceResponse::from).toList();
     }
 
     @Transactional

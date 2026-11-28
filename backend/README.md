@@ -29,11 +29,14 @@ Admin bootstrap is disabled by default. When enabled, startup creates an admin o
 - `POST /api/courses/{courseId}/sessions` — owning teacher creates a class session
 - `GET /api/courses/{courseId}/sessions` — owning teacher or enrolled student lists sessions
 - `GET /api/sessions/{sessionId}/qr` — owning teacher gets a session-bound QR token valid for 30 seconds while the session is active
+- `GET /api/sessions/{sessionId}/attendance` — owning teacher lists attendance recorded for a session
 - `POST /api/sessions/{sessionId}/attendance` — enrolled student submits the QR token and current coordinates
+- `GET /api/courses/{courseId}/report` — owning teacher downloads the course attendance report as CSV
 - `POST /api/courses/{courseId}/enrollments` — student enrolls; duplicate enrollment returns `409`
 - `GET /api/courses/{courseId}/students` — owning teacher lists enrolled students
 
 Login failures use the same `401` response for an unknown email and an incorrect password.
+Course reports include every enrolled student, including students with no recorded attendance. Since enrollment time is not stored, each student's attendance percentage is calculated against all sessions for the course, including sessions that took place before that student enrolled.
 
 ## Run
 

@@ -157,6 +157,34 @@ class AttendanceIntegrationTest {
     }
 
     @Test
+    void teacherReadsSessionAttendanceWithoutInterferingWithStudentSubmission() throws Exception {
+        mockMvc.perform(get(attendancePath(session.getId()))
+                        .with(user(OWNER_EMAIL).roles("TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        mockMvc.perform(get(attendancePath(session.getId()))
+                        .with(user(STUDENT_EMAIL).roles("STUDENT")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(attendancePath(session.getId()))
+                        .with(user(OTHER_TEACHER_EMAIL).roles("TEACHER")))
+                .andExpect(status().isNotFound());
+
+        String token = qrTokenService.issue(session.getId()).token();
+        mockMvc.perform(post(attendancePath(session.getId()))
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new MarkAttendanceRequest(token, 40.0, -70.0))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(attendancePath(session.getId()))
+                        .with(user(OWNER_EMAIL).roles("TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].studentId").value(student.getId().toString()))
+                .andExpect(jsonPath("$[0].studentEmail").value(STUDENT_EMAIL));
+    }
+
+    @Test
     void allAttendanceRejectionsUseSameResponse() throws Exception {
         String validToken = qrTokenService.issue(session.getId()).token();
         String otherSessionToken = qrTokenService.issue(UUID.randomUUID()).token();
