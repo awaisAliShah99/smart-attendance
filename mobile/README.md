@@ -1,17 +1,14 @@
-# smart_attendance
+# Smart Attendance mobile app
 
-A new Flutter project.
+## API URL
 
-## Getting Started
+The Android emulator uses `http://10.0.2.2:8080` by default. To connect a real
+phone to the backend running on your laptop, use the laptop's LAN IP address:
 
-This project is a starting point for a Flutter application.
+```shell
+flutter run --dart-define=API_BASE_URL=http://<laptop-LAN-IP>:8080
+```
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Keep the phone and laptop on the same network and make sure the backend port is
+reachable from the phone. Android cleartext HTTP is enabled only for debug
+builds; release builds require HTTPS.
