@@ -11,4 +11,6 @@ public interface CourseRepository extends JpaRepository<Course, UUID> {
     List<Course> findAllByTeacher_IdOrderByCodeAsc(UUID teacherId);
 
     Optional<Course> findByIdAndTeacher_Id(UUID id, UUID teacherId);
+
+    Optional<Course> findByCodeIgnoreCase(String code);
 }

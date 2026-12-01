@@ -32,6 +32,7 @@ Admin bootstrap is disabled by default. When enabled, startup creates an admin o
 - `GET /api/sessions/{sessionId}/attendance` — owning teacher lists attendance recorded for a session
 - `POST /api/sessions/{sessionId}/attendance` — enrolled student submits the QR token and current coordinates
 - `GET /api/courses/{courseId}/report` — owning teacher downloads the course attendance report as CSV
+- `POST /api/enrollments` — student enrolls using `{"courseCode":"..."}`; code matching trims surrounding whitespace and ignores case, and duplicate enrollment returns `409`
 - `POST /api/courses/{courseId}/enrollments` — student enrolls; duplicate enrollment returns `409`
 - `GET /api/courses/{courseId}/students` — owning teacher lists enrolled students
 

@@ -36,9 +36,20 @@ public class EnrollmentService {
     @Transactional
     public EnrollmentResponse enroll(UUID courseId, String email) {
         Course course = courseRepository.findById(courseId).orElseThrow(ResourceNotFoundException::new);
+        return enroll(course, email);
+    }
+
+    @Transactional
+    public EnrollmentResponse enroll(String courseCode, String email) {
+        Course course = courseRepository.findByCodeIgnoreCase(courseCode.trim())
+                .orElseThrow(ResourceNotFoundException::new);
+        return enroll(course, email);
+    }
+
+    private EnrollmentResponse enroll(Course course, String email) {
         User student = userRepository.findByEmailAndRole(email, UserRole.STUDENT)
                 .orElseThrow(ResourceNotFoundException::new);
-        if (enrollmentRepository.existsByCourse_IdAndStudent_Id(courseId, student.getId())) {
+        if (enrollmentRepository.existsByCourse_IdAndStudent_Id(course.getId(), student.getId())) {
             throw new DuplicateEnrollmentException();
         }
 

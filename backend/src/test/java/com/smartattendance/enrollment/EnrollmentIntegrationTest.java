@@ -93,6 +93,77 @@ class EnrollmentIntegrationTest {
     }
 
     @Test
+    void studentCanEnrollByTrimmedCaseInsensitiveCourseCode() throws Exception {
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"  enr101  \"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.courseId").value(course.getId().toString()))
+                .andExpect(jsonPath("$.studentId").isNotEmpty());
+
+        assertThat(enrollmentRepository.findAllByCourse_Id(course.getId())).hasSize(1);
+    }
+
+    @Test
+    void enrollmentByUnknownCourseCodeReturnsNotFound() throws Exception {
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"UNKNOWN\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Resource not found."));
+    }
+
+    @Test
+    void enrollingByCodeTwiceReturnsConflict() throws Exception {
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"ENR101\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\" enr101 \"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void courseCodeEnrollmentRequiresStudentRole() throws Exception {
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(OTHER_TEACHER_EMAIL).roles("TEACHER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"ENR101\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void courseCodeEnrollmentRequiresAuthentication() throws Exception {
+        mockMvc.perform(post("/api/enrollments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"ENR101\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void courseCodeEnrollmentValidatesRequestBody() throws Exception {
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\" \"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/enrollments")
+                        .with(user(STUDENT_EMAIL).roles("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"123456789012345678901234567890123\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void onlyOwningTeacherCanListEnrolledStudents() throws Exception {
         mockMvc.perform(post("/api/courses/" + course.getId() + "/enrollments")
                         .with(user(STUDENT_EMAIL).roles("STUDENT")))
@@ -111,9 +182,10 @@ class EnrollmentIntegrationTest {
 
     private int enrollAfter(CountDownLatch start) throws Exception {
         start.await();
-        MvcResult result = mockMvc.perform(post("/api/courses/" + course.getId() + "/enrollments")
+        MvcResult result = mockMvc.perform(post("/api/enrollments")
                         .with(user(STUDENT_EMAIL).roles("STUDENT"))
-                        .contentType(MediaType.APPLICATION_JSON))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"courseCode\":\"ENR101\"}"))
                 .andReturn();
         return result.getResponse().getStatus();
     }
