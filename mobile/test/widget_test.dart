@@ -8,8 +8,10 @@ import 'package:http/testing.dart';
 import 'package:smart_attendance/api/api_client.dart';
 import 'package:smart_attendance/api/auth_api.dart';
 import 'package:smart_attendance/api/session_storage.dart';
+import 'package:smart_attendance/api/student_api.dart';
 import 'package:smart_attendance/main.dart';
 import 'package:smart_attendance/providers/auth_provider.dart';
+import 'package:smart_attendance/providers/student_provider.dart';
 
 void main() {
   testWidgets(
@@ -21,10 +23,15 @@ void main() {
         );
         final provider = _provider(store);
         await provider.initialize();
-        await tester.pumpWidget(MyApp(authProvider: provider));
+        await tester.pumpWidget(
+          MyApp(
+            authProvider: provider,
+            studentProvider: _studentProvider(store),
+          ),
+        );
 
         expect(
-          find.text(role == 'ROLE_STUDENT' ? 'Student home' : 'Teacher home'),
+          find.text(role == 'ROLE_STUDENT' ? 'My courses' : 'Teacher home'),
           findsOneWidget,
         );
 
@@ -40,7 +47,12 @@ void main() {
     final provider = _provider(_MemorySessionStore(null));
     addTearDown(provider.dispose);
     await provider.initialize();
-    await tester.pumpWidget(MyApp(authProvider: provider));
+    await tester.pumpWidget(
+      MyApp(
+        authProvider: provider,
+        studentProvider: _studentProvider(_MemorySessionStore(null)),
+      ),
+    );
 
     expect(
       tester.widget<EditableText>(find.byType(EditableText).last).obscureText,
@@ -65,7 +77,9 @@ void main() {
     final provider = _provider(store);
     addTearDown(provider.dispose);
     await provider.initialize();
-    await tester.pumpWidget(MyApp(authProvider: provider));
+    await tester.pumpWidget(
+      MyApp(authProvider: provider, studentProvider: _studentProvider(store)),
+    );
 
     expect(
       find.text('This app does not support the ADMIN role.'),
@@ -89,7 +103,9 @@ void main() {
     final provider = _provider(store);
     addTearDown(provider.dispose);
     await provider.initialize();
-    await tester.pumpWidget(MyApp(authProvider: provider));
+    await tester.pumpWidget(
+      MyApp(authProvider: provider, studentProvider: _studentProvider(store)),
+    );
 
     expect(store.session, isNull);
     expect(find.text('Log in'), findsOneWidget);
@@ -101,7 +117,9 @@ void main() {
     final store = _FailingSessionStore();
     final provider = _provider(store);
     addTearDown(provider.dispose);
-    await tester.pumpWidget(MyApp(authProvider: provider));
+    await tester.pumpWidget(
+      MyApp(authProvider: provider, studentProvider: _studentProvider(store)),
+    );
 
     final initialization = provider.initialize();
     await tester.pump();
@@ -129,6 +147,16 @@ AuthProvider _provider(_MemorySessionStore store) {
     sessionStore: store,
     now: () => DateTime.utc(2029),
   );
+}
+
+StudentProvider _studentProvider(_MemorySessionStore store) {
+  final client = ApiClient(
+    baseUrl: 'http://localhost:8080',
+    sessionStore: store,
+    onUnauthorized: () {},
+    client: MockClient((http.Request _) async => http.Response('[]', 200)),
+  );
+  return StudentProvider(StudentApi(client));
 }
 
 String _token(String role) {
