@@ -48,6 +48,9 @@ class StudentProvider extends ChangeNotifier {
       await loadCourses();
       return null;
     } on ApiException catch (exception) {
+      if (exception.statusCode == 409) {
+        return 'You are already enrolled in this course.';
+      }
       return exception.message;
     } on FormatException {
       return 'The server returned an invalid response.';

@@ -26,40 +26,21 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   }
 
   Future<void> _enrollWithCode() async {
-    final controller = TextEditingController();
-    final courseCode = await showDialog<String>(
+    final studentProvider = context.read<StudentProvider>();
+    final navigator = Navigator.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Enroll with course code'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 32,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Course code'),
-          onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Enroll'),
-          ),
-        ],
+      barrierDismissible: false,
+      builder: (_) => _EnrollWithCodeDialog(
+        onSubmit: (courseCode) async {
+          final error = await studentProvider.enrollWithCode(courseCode);
+          return error ?? 'Enrolled in course.';
+        },
       ),
     );
-    controller.dispose();
-    if (!mounted || courseCode == null || courseCode.isEmpty) return;
-
-    final error = await context.read<StudentProvider>().enrollWithCode(
-      courseCode,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(error ?? 'Enrolled in course.')));
+    if (!mounted || !navigator.mounted || result == null) return;
+    scaffoldMessenger.showSnackBar(SnackBar(content: Text(result)));
   }
 
   @override
@@ -131,6 +112,77 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EnrollWithCodeDialog extends StatefulWidget {
+  const _EnrollWithCodeDialog({required this.onSubmit});
+
+  final Future<String> Function(String courseCode) onSubmit;
+
+  @override
+  State<_EnrollWithCodeDialog> createState() => _EnrollWithCodeDialogState();
+}
+
+class _EnrollWithCodeDialogState extends State<_EnrollWithCodeDialog> {
+  final TextEditingController _controller = TextEditingController();
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+    final courseCode = _controller.text.trim();
+    if (courseCode.isEmpty) return;
+
+    final navigator = Navigator.of(context);
+    setState(() => _isSubmitting = true);
+    late final String result;
+    try {
+      result = await widget.onSubmit(courseCode);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+    if (!mounted || !navigator.mounted) return;
+    navigator.pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: AlertDialog(
+        title: const Text('Enroll with course code'),
+        content: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 32,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: 'Course code'),
+          onSubmitted: _isSubmitting ? null : (_) => _submit(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _isSubmitting ? null : _submit,
+            child: _isSubmitting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Enroll'),
+          ),
+        ],
       ),
     );
   }
